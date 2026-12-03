@@ -1,0 +1,110 @@
+# ==============================================================================
+# paper2Tutorial — Example Reusable Configuration
+# ==============================================================================
+# Convert any AI research paper (PDF, arXiv ID/URL, Markdown, or TXT) into a
+# 3–10 minute Manim-animated explainer video.
+#
+# Quick usage:
+#   paper2tutorial run examples/attention_mini_paper.md -c paper2tutorial.example.yaml
+#   paper2tutorial run 1706.03762 -c paper2tutorial.example.yaml --lang en
+#   paper2tutorial run paper.pdf -c paper2tutorial.example.yaml --text-only
+# ==============================================================================
+
+# Output narration & on-screen label language: "tr" (Turkish) or "en" (English)
+language: tr
+
+# Narration mode:
+#   - "voice"          : Spoken TTS voiceover synced to Manim animations (default)
+#   - "text"           : Silent video with animated on-screen text captions timed
+#                        at comfortable reading speed (ideal for silent autoplay,
+#                        reading-first viewers, or zero-TTS setups; use --text-only)
+#   - "voice_and_text" : Spoken voiceover PLUS animated on-screen caption banner
+narration_mode: voice
+
+# ------------------------------------------------------------------------------
+# LLM Provider (Analysis, Storyboard Planning, Optional Custom Manim Codegen)
+# ------------------------------------------------------------------------------
+llm:
+  # Supported providers: "gemini", "openai", "anthropic", "mock"
+  # Use "mock" for deterministic zero-API-key local testing & demos!
+  provider: gemini
+  # Leave null to use provider default:
+  #   gemini -> gemini-2.5-flash | openai -> gpt-4o-mini
+  #   anthropic -> claude-3-5-sonnet-latest | mock -> mock-deterministic-v1
+  model: null
+  # Override env var name if desired (defaults: GEMINI_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY)
+  api_key_env: null
+  # Optional OpenAI-compatible custom endpoint (e.g. Ollama / vLLM / proxy)
+  base_url: null
+  temperature: 0.3
+  max_tokens: 4096
+
+# ------------------------------------------------------------------------------
+# TTS / Voiceover Synthesis (skipped automatically when narration_mode: "text")
+# ------------------------------------------------------------------------------
+tts:
+  # Supported providers:
+  #   - "edge"       : Free Microsoft neural voices via edge-tts (no API key required)
+  #   - "gemini"     : Google Gemini native TTS (uses GEMINI_API_KEY)
+  #   - "openai"     : OpenAI Audio Speech API (uses OPENAI_API_KEY)
+  #   - "elevenlabs" : ElevenLabs neural voices (uses ELEVENLABS_API_KEY)
+  #   - "silent"     : Silent timing-only generator (auto-selected in text-only mode)
+  provider: edge
+  voice_tr: tr-TR-AhmetNeural
+  voice_en: en-US-AndrewNeural
+  rate: "+0%"
+  api_key_env: null
+
+# ------------------------------------------------------------------------------
+# Duration Guarantee — Strictly enforces 3 to 10 minutes (180–600 seconds)
+# ------------------------------------------------------------------------------
+duration:
+  target_sec: 300.0        # Target 5:00 explainer video
+  min_sec: 180.0           # Hard floor: 3:00 (must be >= 180)
+  max_sec: 600.0           # Hard ceiling: 10:00 (must be <= 600)
+  scene_padding_sec: 0.8   # Subtle visual pause between narration beats
+  speaking_wpm_tr: 130.0   # Spoken Turkish pacing (words per minute)
+  speaking_wpm_en: 150.0   # Spoken English pacing (words per minute)
+  reading_wpm_tr: 145.0    # Silent text-only Turkish reading speed (WPM)
+  reading_wpm_en: 165.0    # Silent text-only English reading speed (WPM)
+  allow_short_test: false  # Keep false for production 3-10 minute enforcement
+
+# ------------------------------------------------------------------------------
+# Manim Animation & Visual Theme
+# ------------------------------------------------------------------------------
+animation:
+  # "hybrid"   : Uses deterministic templates + LLM-generated custom Manim scenes
+  #              with AST safety validation and automatic template fallback
+  # "template" : 100% deterministic, fast, zero-LLM-codegen visual templates
+  mode: hybrid
+  # Themes: "3b1b_dark" | "academic_light" | "midnight_neon"
+  theme: 3b1b_dark
+  # Quality presets: "low" (854x480) | "medium" (1280x720) | "high" (1920x1080)
+  quality: medium
+  fps: 30
+  max_retries: 3
+  max_workers: 2
+  # null = auto (false in "voice" mode, true in "text" and "voice_and_text" modes)
+  show_caption_banner: null
+
+# ------------------------------------------------------------------------------
+# FFmpeg Composition, Audio Normalization, Subtitles & Background Music
+# ------------------------------------------------------------------------------
+composition:
+  # null = auto (sidecar .srt is always generated; set true to hard-burn SRT onto video)
+  burn_subtitles: null
+  # Optional path to an ambient background music loop (.mp3 / .wav)
+  bgm_path: null
+  # Background music ducking level in dB relative to normalized voice (-45 to -6)
+  bgm_volume_db: -24.0
+  # EBU R128 integrated loudness target in LUFS (-16.0 is YouTube/podcast standard)
+  audio_lufs: -16.0
+  crossfade_sec: 0.0
+
+# ------------------------------------------------------------------------------
+# Workspace, Caching & Resumable Checkpoints
+# ------------------------------------------------------------------------------
+work_dir: work
+output_dir: output
+cache_dir: .paper2tutorial_cache
+resume: true
